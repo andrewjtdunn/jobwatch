@@ -303,6 +303,20 @@ def test_remote_program_boilerplate_is_not_remote_evidence():
           text="(Work from anywhere: This role can be performed from any location in the United States)").keep)
     check("drops content marketing manager", not classify("Content Marketing Manager, SEO & AI Search", ["New York, NY"]).keep)
 
+def test_auditors_attorneys_and_cohort_programmes_are_dropped():
+    check("drops technology auditor", not classify("Senior Technology Auditor - Data", NYC).keep)
+    check("drops plural attorneys", not classify("Attorneys - Data Unit", NYC).keep)
+    check("drops development program", not classify("Technology Development Program - Data Analyst", NYC).keep)
+    check("drops rotational programme", not classify("Data Analytics Rotational Programme", NYC).keep)
+    check("still keeps data governance analyst", classify("Data Governance Analyst", NYC).keep)
+
+def test_data_specialist_is_a_data_role():
+    check("keeps a data specialist", classify("Communications Data Specialist", NYC).keep)
+    check("still drops data entry", not classify("Data Entry Clerk", NYC).keep)
+
+def test_rockland_is_nyc_metro():
+    check("keeps Rockland County", classify("Senior Data Analyst", ["Rockland County, NY"]).keep)
+
 if __name__ == "__main__":
     for fn in [v for k, v in sorted(globals().items()) if k.startswith("test_")]:
         fn()

@@ -29,7 +29,7 @@ EVERGREEN_RX = re.compile(
 NYC_RX = re.compile(
     r"\b(new york|nyc|manhattan|brooklyn|queens|the bronx|bronx|staten island|"
     r"long island city|jersey city|hoboken|white plains|yonkers|stamford|morristown|"
-    r"princeton|pennington|purchase|harrison|westchester|nassau|suffolk|"
+    r"princeton|pennington|purchase|harrison|westchester|nassau|suffolk|rockland|"
     r"west brentwood)\b", re.I)
 NEWARK_NJ_RX = re.compile(r"newark,?\s*(nj|new jersey)\b", re.I)
 # Newark, DE is not Newark, NJ. And UPSTATE NEW YORK IS NOT NEW YORK CITY: "\bnew york\b"

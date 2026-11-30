@@ -627,6 +627,28 @@ def test_sitemap_title_tag_with_attributes():
     m = sitemap.TITLE_TAG_RX.search('<title data-next-head="">Data Scientist, Pricing</title>')
     assert m and m.group(1) == "Data Scientist, Pricing"
 
+def test_workday_sends_accept_language_on_search_and_detail():
+    """Without Accept-Language (and a JSON Content-Type on the detail GET) Workday's edge
+    answers 429 to every tenant, and 15 of 16 boards fail before reading a record."""
+    sent = []
+    def fake_http(url, data=None, headers=None, expect_json=False, **kw):
+        sent.append(dict(headers or {}))
+        if data is not None:
+            return {"total": 1, "jobPostings": [{"externalPath": "/job/x/Data-Scientist_R1",
+                                                 "title": "Data Scientist",
+                                                 "bulletFields": ["R1"],
+                                                 "postedOn": "Posted Today"}]}
+        return {"jobPostingInfo": {"location": "New York, Corp"}}
+    workday.http = fake_http
+    workday.time.sleep = lambda *a, **k: None
+    cfg = {"slug": "t", "endpoint": "https://example.com/wday/cxs/t/s/jobs",
+           "keywords": [""], "url_shape": "https://example.com{path}", "min_records": 1}
+    workday.resolve_locations(cfg, workday.fetch(cfg))
+    assert len(sent) >= 2, sent
+    for h in sent:
+        assert h.get("Accept-Language") and h.get("Content-Type") == "application/json", h
+
+
 if __name__ == "__main__":
     import traceback
     failed = 0

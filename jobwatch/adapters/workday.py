@@ -7,16 +7,21 @@ from html import unescape
 
 from ..common import assert_records, http, relative_date
 
+# Workday's edge answers 429 to a request that lacks Accept-Language, and to a detail GET
+# that lacks a JSON Content-Type, on both search and detail. Send what its own UI sends.
+_HDRS = {"Accept": "application/json", "Accept-Language": "en-US",
+         "Content-Type": "application/json"}
+
 
 def _search(cfg, keyword, offset, facets=None):
     payload = {"appliedFacets": facets or {}, "limit": 20, "offset": offset, "searchText": keyword or ""}
-    return http(cfg["endpoint"], data=payload, expect_json=True)
+    return http(cfg["endpoint"], data=payload, headers=_HDRS, expect_json=True)
 
 
 def _detail(cfg, external_path):
     """-> (locations, startDate, plain-text description) from the detail endpoint."""
     base = cfg["endpoint"].rsplit("/jobs", 1)[0]
-    data = http(base + external_path, expect_json=True)
+    data = http(base + external_path, headers=_HDRS, expect_json=True)
     info = data.get("jobPostingInfo") or {}
     locs = [info.get("location")] + list(info.get("additionalLocations") or [])
     return [l for l in locs if l], info.get("startDate"), _plain(info.get("jobDescription"))

@@ -37,7 +37,7 @@ FUNCTION_RX = re.compile(r"""(
   | informatics | data\s*insight | \bnlp\b | computer\s*vision
   | research\s*analy | \bresearcher\b | operations\s*research
   | business\s*intelligence
-  | data\s*(steward|governance|strateg|management|manager|solution|engineer)
+  | data\s*(steward|governance|strateg|management|manager|solution|engineer|specialist)
 )""", re.I | re.X)
 
 # An "analyst" or "scientist" qualified by a NON-data domain is not a data role. A bare
@@ -56,10 +56,12 @@ NONDATA_RX = re.compile(r"""(
   | vital\s*statistic | market\s*research | dental | clinical\s*network
   | network\s*relations
   # Legal roles carry analyst/research words but are not data functions.
-  | \bcounsel\b | \battorney\b | paralegal
+  | \bcounsel\b | \battorneys?\b | paralegal
   # IT audit is an audit function even when the area audited is data. (Internal-audit
   # teams do hire real data scientists, so "internal audit" alone is NOT listed.)
   | \bit\s*audit\b
+  # An auditor audits; "Data Governance" after the role is the area audited.
+  | \bauditors?\b
   # Technical writers / content developers produce training and documentation; "AI" after
   # the role is the subject matter, not the work.
   | content\s*develop | technical\s*writ
@@ -153,7 +155,9 @@ SENIOR_RX = re.compile(
 # Below level I. "Fellow" and "trainee" belong here: term-limited and junior.
 JUNIOR_RX = re.compile(
     r"(\bintern\b|\binternship\b|\bco-?op\b|\bapprentice\b|\bcampus\b|\bgraduate\s*program\b"
-    r"|\bfellow\b|\btrainee\b|\bstudent\b|\bsummer\b)", re.I)
+    r"|\bfellow\b|\btrainee\b|\bstudent\b|\bsummer\b"
+    # Entry-level cohort programmes are campus hiring under another name.
+    r"|\bdevelopment\s*program(me)?\b|\brotational\s*program(me)?\b|\bleadership\s*program(me)?\b)", re.I)
 CLEARANCE_RX = re.compile(
     r"(security\s*clearance|\btop\s*secret\b|\bts/sci\b|polygraph|\bsecret\b\s*clearance)", re.I)
 # Too senior at a tech firm, fine elsewhere -- hence the tech_firm flag.
