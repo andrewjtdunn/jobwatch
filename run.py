@@ -25,11 +25,11 @@ from jobwatch.common import BoardError, title_hit
 
 GROUPS = {
     "ashby": ["ashby"],
-    "greenhouse": ["greenhouse", "workable", "lever", "breezy"],
+    "greenhouse": ["greenhouse", "workable", "lever", "breezy", "gem"],
     "workday": ["workday"],
     "oracle": ["oracle", "radancy", "radancy_pages"],
     "avature": ["avature"],
-    "sitemap": ["sitemap"],
+    "sitemap": ["sitemap", "json_search"],
     "gov": ["socrata", "jobvite"],
     "icims": ["icims"],
     "roster": ["roster"],

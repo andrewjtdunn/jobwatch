@@ -4,7 +4,8 @@ record = {"id", "title", "locations": [str], "url", "date": "YYYY-MM-DD"|None, "
 Most boards are a config row in boards.json, not code. Add code only for a real oddity.
 """
 from . import (ashby, greenhouse, workable, lever, oracle, workday, avature,  # noqa: F401
-               radancy, radancy_pages, breezy, jobvite, sitemap, socrata, icims, roster)
+               radancy, radancy_pages, breezy, jobvite, sitemap, socrata, icims, roster,
+               json_search, gem)
 
 REGISTRY = {
     "ashby": ashby,
@@ -22,6 +23,8 @@ REGISTRY = {
     "socrata": socrata,
     "icims": icims,
     "roster": roster,
+    "json_search": json_search,
+    "gem": gem,
 }
 
 
