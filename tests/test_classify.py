@@ -317,6 +317,30 @@ def test_data_specialist_is_a_data_role():
 def test_rockland_is_nyc_metro():
     check("keeps Rockland County", classify("Senior Data Analyst", ["Rockland County, NY"]).keep)
 
+def test_sourcer_and_investment_research_are_not_data_roles():
+    for title in ("Technical Sourcer, Machine Learning",
+                  "Recruiting Sourcer, Machine Learning",
+                  "Investment Research Analyst, Fixed Income"):
+        check(f"drops {title}", not classify(title, NYC).keep)
+    check("keeps investment analytics DS", classify("Data Scientist, Investment Analytics", NYC).keep)
+
+
+def test_data_visualization_is_a_data_role():
+    check("keeps data visualization analyst", classify("Data Visualization Analyst", NYC).keep)
+    check("keeps data visualization lead (gov)",
+          classify("Data Visualization Lead, Office of Analytics", NYC, gov=True).keep)
+    check("still drops a graphic designer", not classify("Visual Designer", NYC).keep)
+
+
+def test_cybersecurity_roles_are_not_data_roles():
+    """A security architect whose title names AI as the domain is still a security role."""
+    check("drops cybersecurity architect with AI domain", not classify(
+        "Senior Cybersecurity Architect, AI-Enabled Threat Detection", NYC).keep)
+    check("drops security architect, AI", not classify("Security Architect - AI Platforms", NYC).keep)
+    check("still keeps a security data scientist", classify("Senior Data Scientist, Security Analytics", NYC).keep)
+    check("still keeps an ML engineer on a security team", classify("Machine Learning Engineer, Cybersecurity", NYC).keep)
+
+
 if __name__ == "__main__":
     for fn in [v for k, v in sorted(globals().items()) if k.startswith("test_")]:
         fn()

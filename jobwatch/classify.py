@@ -37,6 +37,8 @@ FUNCTION_RX = re.compile(r"""(
   | informatics | data\s*insight | \bnlp\b | computer\s*vision
   | research\s*analy | \bresearcher\b | operations\s*research
   | business\s*intelligence
+  # Building dashboards and visualizations from data is analyst work.
+  | data\s*visuali[sz]
   | data\s*(steward|governance|strateg|management|manager|solution|engineer|specialist)
 )""", re.I | re.X)
 
@@ -48,6 +50,10 @@ NONDATA_RX = re.compile(r"""(
   | marketing\s*analyst | analyst[\s,\-]*(marketing|finance|financial|control|risk|audit|sales|hr)
   | control\s*(management|mgmt) | risk\s*(analysis|management)\s*(specialist|analyst)
   | compliance\s*analyst | audit\s*analyst | equity\s*research | investment\s*analyst
+  # Recruiting sourcers name the field they hire for; the data words are the subject.
+  | \bsourcers?\b
+  # Buy-side research is a finance function, like equity research.
+  | investment\s*research
   | budget\s*analyst | procurement | payroll | \bhris\b | recruit | talent\s*acquisition
   | policy\s*analyst | program\s*analyst | business\s*analyst
   | systems\s*analy | contract\s*analyst | quality\s*analyst
@@ -90,6 +96,10 @@ SWE_SOFT_RX = re.compile(r"""(
   # Low-code / BPM platform developers build applications; "reporting" or "data" after
   # the platform name is the app's domain, not a data role.
   | (appian|pega|servicenow|outsystems|mendix)\s*dev | low[\s\-]*code\s*develop
+  # Security architecture/engineering roles: "AI-Enabled Security Operations" after the
+  # role is the domain being secured, not the work. Overridable only by ML_ROLE_RX.
+  | cyber\s*-?\s*security\s*(architect|engineer|analyst|specialist|consultant)
+  | security\s*(architect|operations\s*(engineer|analyst|center))
 )""", re.I | re.X)
 
 # ...the ONLY escape, and only from SWE_SOFT_RX.

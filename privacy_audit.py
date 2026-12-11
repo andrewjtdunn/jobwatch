@@ -76,6 +76,7 @@ PLATFORM_HOSTS = {
     "ultipro.com", "workforcenow.adp.com", "adp.com", "applytojob.com", "breezy.hr",
     "trakstar.com", "hire.trakstar.com", "eightfold.ai", "jobs.deel.com", "deel.com",
     "smartrecruiters.com", "taleo.net", "avature.net", "phenompeople.com",
+    "gem.com", "api.gem.com", "jobs.gem.com",
 }
 
 

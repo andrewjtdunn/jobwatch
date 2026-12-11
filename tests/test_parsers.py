@@ -10,8 +10,8 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from jobwatch import common
-from jobwatch.adapters import (ashby, avature, greenhouse, icims, jobvite, radancy, roster,
-                               sitemap, workday)
+from jobwatch.adapters import (ashby, avature, gem, greenhouse, icims, jobvite, json_search,
+                               radancy, roster, sitemap, workday)
 
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fixtures")
 
@@ -647,6 +647,94 @@ def test_workday_sends_accept_language_on_search_and_detail():
     assert len(sent) >= 2, sent
     for h in sent:
         assert h.get("Accept-Language") and h.get("Content-Type") == "application/json", h
+
+
+def _json_search_cfg(**kw):
+    cfg = {"slug": "t", "endpoint": "https://example.com/search", "min_records": 1,
+           "body": {"q": {"text": "{keyword}", "pg": "{page}", "label": "p{page}",
+                          "nonce": "n-{nonce}"}},
+           "jobs_path": "result.*.hits",
+           "fields": {"id": "ref", "title": ["name", "alt_name"], "date": "opened",
+                      "locations": [{"join": ["town", "region"], "titlecase": True},
+                                    {"list": "places", "key": "label"},
+                                    {"list": "more_towns", "titlecase": True}]},
+           "keywords": ["data scientist"], "pages": 5,
+           "url_shape": "https://example.com/jobs/{id}"}
+    cfg.update(kw)
+    return cfg
+
+
+def test_json_search_fills_template_unions_pages_and_maps_fields():
+    """A ranked search API: overlapping pages are unioned by id, an empty page ends the
+    keyword, every field comes from the config, and a repeated place is listed once."""
+    def hit(ref, name, town, region, places="[]", more="[]"):
+        return {"ref": ref, "name": name, "town": town, "region": region,
+                "places": places, "more_towns": more, "opened": "1788307200000"}
+    pages = {
+        0: [hit("J-1", "Senior Data Scientist", "JERSEY CITY", "NJ",
+                "[{'label': 'Denver, Colorado'}, {'label': 'Jersey City, New Jersey'}]",
+                "['DENVER']"),
+            hit("J-2", "Staff Data Scientist", "AUSTIN", "TX")],
+        1: [hit("J-2", "Staff Data Scientist", "AUSTIN", "TX"),
+            hit("J-3", "Senior Analyst", "PORTLAND", "OR", more="['NEW YORK']")],
+        2: [],
+    }
+    sent = []
+
+    def fake_http(url, *, data=None, headers=None, expect_json=False, **k):
+        sent.append(data)
+        return {"result": {"op": {"hits": pages.get(data["q"]["pg"], [])}}}
+    json_search.http = fake_http
+    json_search.time.sleep = lambda *a, **k: None
+    recs = json_search.fetch(_json_search_cfg())
+    assert [r["id"] for r in recs] == ["J-1", "J-2", "J-3"], recs
+    assert len(sent) == 3
+    q = sent[1]["q"]
+    assert q["text"] == "data scientist" and q["pg"] == 1 and q["label"] == "p1"
+    assert q["nonce"].startswith("n-") and "{nonce}" not in q["nonce"]
+    r1 = recs[0]
+    assert r1["locations"] == ["Jersey City, NJ", "Denver, Colorado"], r1["locations"]
+    assert r1["url"] == "https://example.com/jobs/J-1" and r1["date"] == "2026-09-02"
+    assert common.location_ok(r1["locations"])
+    assert not common.location_ok(recs[1]["locations"])
+    assert common.location_ok(recs[2]["locations"])        # NYC only as an extra town
+
+
+def test_json_search_changed_shape_and_short_read_fail_loudly():
+    json_search.time.sleep = lambda *a, **k: None
+    json_search.http = lambda *a, **k: {"errors": [{"message": "query not found"}]}
+    try:
+        json_search.fetch(_json_search_cfg(pages=1))
+        raise AssertionError("a changed request or response shape must not read as empty")
+    except common.BoardError:
+        pass
+    json_search.http = lambda *a, **k: {"result": {"op": {"hits": []}}}
+    try:
+        json_search.fetch(_json_search_cfg(pages=1))
+        raise AssertionError("zero records below the floor must fail")
+    except common.BoardError:
+        pass
+
+
+def test_gem_reads_array_description_and_fails_on_non_array():
+    posts = [{"id": 7, "title": "Senior Data Scientist", "absolute_url": "https://example.com/p/7",
+              "first_published_at": "2026-12-01T10:00:00Z", "location": {"name": "United States - Remote"},
+              "location_type": "remote", "offices": [{"name": "New York"}],
+              "content_plain": "This role will work fully remote."}]
+    gem.http = lambda *a, **k: posts
+    cfg = {"slug": "t", "endpoint": "https://example.com/job_board/v0/t/job_posts/", "min_records": 0}
+    (r,) = gem.fetch(cfg)
+    assert r["id"] == "7" and r["date"] == "2026-12-01" and r["url"] == "https://example.com/p/7"
+    assert r["locations"] == ["United States - Remote", "New York"], r["locations"]
+    assert "fully remote" in r["text"]
+    gem.http = lambda *a, **k: []
+    assert gem.fetch(cfg) == []                             # an empty board is clean
+    gem.http = lambda *a, **k: {"error": "not found"}
+    try:
+        gem.fetch(cfg)
+        raise AssertionError("a non-array payload must fail")
+    except common.BoardError:
+        pass
 
 
 if __name__ == "__main__":
